@@ -2,8 +2,9 @@ services:
   - type: web
     name: bmptutors
     env: python
-    buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn app.server:app --host 0.0.0.0 --port $PORT
+    buildCommand: pip install -r requirements.txt && python3 -c "import gzip, shutil, os; os.path.exists('cleaned_tutors_data.db') or shutil.copyfileobj(gzip.open('cleaned_tutors_data.db.gz','rb'), open('cleaned_tutors_data.db','wb'), 1048576)"
+    startCommand: uvicorn app.server:app --host 0.0.0.0 --port $PORT --timeout-keep-alive 30
+    healthCheckPath: /healthz
     plan: free
     autoDeploy: true
     envVars:

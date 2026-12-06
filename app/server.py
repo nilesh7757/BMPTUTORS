@@ -72,13 +72,12 @@ if (not os.path.exists(DB_PATH) or os.path.getsize(DB_PATH) == 0) and os.path.ex
     print("Database ready.")
 
 def get_db():
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=30.0)
     conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode = WAL;")
     conn.execute("PRAGMA synchronous = NORMAL;")
-    conn.execute("PRAGMA cache_size = -64000;")
-    conn.execute("PRAGMA temp_store = MEMORY;")
-    conn.execute("PRAGMA mmap_size = 268435456;")
+    conn.execute("PRAGMA cache_size = -8000;")
+    conn.execute("PRAGMA temp_store = FILE;")
+    conn.execute("PRAGMA mmap_size = 0;")
     return conn
 
 _STATS_CACHE = None
@@ -1833,7 +1832,7 @@ routes = [
     Mount("/static", StaticFiles(directory=os.path.join(APP_DIR, "static")), name="static"),
 ]
 
-app = Starlette(debug=True, routes=routes)
+app = Starlette(debug=os.getenv("DEBUG", "false").lower() == "true", routes=routes)
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", 8080))

@@ -2521,10 +2521,32 @@
       initApp();
     }
 
+    // Resilient fetch with timeout & automatic retry for cold starts
+    async function fetchWithRetry(url, options = {}, timeoutMs = 20000, retries = 2) {
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const res = await fetch(url, { ...options, signal: controller.signal });
+          clearTimeout(timer);
+          if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt < retries) {
+            await new Promise(r => setTimeout(r, 2000 * (attempt + 1)));
+            continue;
+          }
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res;
+        } catch (err) {
+          clearTimeout(timer);
+          if (attempt === retries) throw err;
+          await new Promise(r => setTimeout(r, 2000 * (attempt + 1)));
+        }
+      }
+    }
+
     // Load Overall Platform Statistics
     async function loadStats() {
       try {
-        const res = await fetch('/api/stats');
+        const res = await fetchWithRetry('/api/stats');
         const data = await res.json();
         const statTutors = document.getElementById('stat-tutors');
         if (statTutors && data.total_tutors != null) statTutors.textContent = data.total_tutors.toLocaleString();
@@ -2615,7 +2637,7 @@
     // Load Filter Options
     async function loadFilterOptions() {
       try {
-        const res = await fetch('/api/filters');
+        const res = await fetchWithRetry('/api/filters');
         const data = await res.json();
 
         if (data.canonical_subjects && document.getElementById('filter-canonical-subject')) {
@@ -3398,7 +3420,7 @@
       });
 
       try {
-        const res = await fetch(`/api/tutors?${params.toString()}`);
+        const res = await fetchWithRetry(`/api/tutors?${params.toString()}`);
         const data = await res.json();
 
         totalPages = data.total_pages;
