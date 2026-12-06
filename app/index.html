@@ -2380,7 +2380,7 @@
         </div>`;
 
       try {
-        const res = await fetch(`/api/tutors/compare?t1=${id1}&t2=${id2}`);
+        const res = await fetchWithRetry(`/api/tutors/compare?t1=${id1}&t2=${id2}`);
         if (!res.ok) {
           const err = await res.json();
           container.innerHTML = `
@@ -4052,7 +4052,7 @@
           const qs = q.toString();
           if (qs) url += '?' + qs;
         }
-        const res = await fetch(url);
+        const res = await fetchWithRetry(url, {}, 30000, 2);
         const data = await res.json();
         window.currentChartsData = data;
 
@@ -5050,7 +5050,7 @@
     async function loadGeoJSONData() {
       try {
         const activeParam = (currentAnalyticsScope === 'active') ? '?active_only=1' : '';
-        const res = await fetch('/api/geojson/states' + activeParam);
+        const res = await fetchWithRetry('/api/geojson/states' + activeParam, {}, 30000, 2);
         statesGeoDataCache = await res.json();
 
         renderIndiaChoropleth(statesGeoDataCache);
@@ -5161,7 +5161,7 @@
 
       try {
         const activeParam = (currentAnalyticsScope === 'active') ? '&active_only=1' : '';
-        const res = await fetch(`/api/geojson/districts?state=${encodeURIComponent(stateName)}` + activeParam);
+        const res = await fetchWithRetry(`/api/geojson/districts?state=${encodeURIComponent(stateName)}` + activeParam, {}, 30000, 2);
         currentDistrictGeoCache = await res.json();
 
         document.getElementById('city-count-badge').textContent = `${currentDistrictGeoCache.features.length} Districts`;
@@ -5372,7 +5372,7 @@
           hours_per_week: hoursSlider ? hoursSlider.value : "15"
         });
 
-        const res = await fetch(`/api/predict-fee?${params.toString()}`);
+        const res = await fetchWithRetry(`/api/predict-fee?${params.toString()}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
 
@@ -5509,7 +5509,7 @@
           languages: lang
         });
 
-        const res = await fetch(`/api/generate-bio?${params.toString()}`);
+        const res = await fetchWithRetry(`/api/generate-bio?${params.toString()}`, {}, 30000, 1);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         currentBioData = await res.json();
 
@@ -5744,7 +5744,7 @@ let currentSelectedSegment = 'all_three';
 
     async function initVennLab() {
       try {
-        const res = await fetch('/api/venn/subjects');
+        const res = await fetchWithRetry('/api/venn/subjects');
         const subjects = await res.json();
         vennSubjectsList = subjects;
 
@@ -5801,7 +5801,7 @@ let currentSelectedSegment = 'all_three';
       }
 
       try {
-        const res = await fetch(`/api/venn-diagram?sub1=${encodeURIComponent(s1)}&sub2=${encodeURIComponent(s2)}&sub3=${encodeURIComponent(s3)}`);
+        const res = await fetchWithRetry(`/api/venn-diagram?sub1=${encodeURIComponent(s1)}&sub2=${encodeURIComponent(s2)}&sub3=${encodeURIComponent(s3)}`);
         const data = await res.json();
         currentVennData = data;
         renderVennUI(data);
