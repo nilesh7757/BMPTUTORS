@@ -273,7 +273,7 @@ async def api_tutors(request):
     # Data Quality & Cleansing Filters
     canonical_subject = params.get("canonical_subject", params.get("subject", "")).strip()
     if canonical_subject:
-        where_clauses.append("EXISTS (SELECT 1 FROM teacher_subjects bcs WHERE bcs.tutor_id = t.tutor_id AND bcs.canonical_subject = ?)")
+        where_clauses.append("t.tutor_id IN (SELECT tutor_id FROM teacher_subjects WHERE canonical_subject = ?)")
         args.append(canonical_subject)
 
     exclude_dummy = params.get("exclude_dummy", "").strip().lower() in ("1", "true", "yes")
@@ -316,20 +316,20 @@ async def api_tutors(request):
     if "description" in exclude_empty_cols or "bio" in exclude_empty_cols:
         where_clauses.append("(t.description IS NOT NULL AND TRIM(t.description) != '' AND LENGTH(TRIM(t.description)) > 20)")
     if "subjects" in exclude_empty_cols:
-        where_clauses.append("EXISTS (SELECT 1 FROM teacher_subjects bse WHERE bse.tutor_id = t.tutor_id AND bse.canonical_subject IS NOT NULL AND TRIM(bse.canonical_subject) != '')")
+        where_clauses.append("t.tutor_id IN (SELECT tutor_id FROM teacher_subjects WHERE canonical_subject IS NOT NULL AND TRIM(canonical_subject) != '')")
 
     # Bridge filters
     bridge_joins = []
     if subject_category:
-        where_clauses.append("EXISTS (SELECT 1 FROM teacher_subjects bs WHERE bs.tutor_id = t.tutor_id AND bs.subject_category = ?)")
+        where_clauses.append("t.tutor_id IN (SELECT tutor_id FROM teacher_subjects WHERE subject_category = ?)")
         args.append(subject_category)
         
     if level:
-        where_clauses.append("EXISTS (SELECT 1 FROM teacher_subjects bl WHERE bl.tutor_id = t.tutor_id AND bl.level_category = ?)")
+        where_clauses.append("t.tutor_id IN (SELECT tutor_id FROM teacher_subjects WHERE level_category = ?)")
         args.append(level)
         
     if exam:
-        where_clauses.append("EXISTS (SELECT 1 FROM teacher_subjects be WHERE be.tutor_id = t.tutor_id AND be.competitive_exam = ?)")
+        where_clauses.append("t.tutor_id IN (SELECT tutor_id FROM teacher_subjects WHERE competitive_exam = ?)")
         args.append(exam)
         
     where_sql = ("WHERE " + " AND ".join(where_clauses)) if where_clauses else ""
@@ -1210,18 +1210,18 @@ async def api_download_filtered_excel(request):
         args.append(int(teaches_online))
 
     if subject_category:
-        where_clauses.append("EXISTS (SELECT 1 FROM teacher_subjects bs WHERE bs.tutor_id = t.tutor_id AND bs.subject_category = ?)")
+        where_clauses.append("t.tutor_id IN (SELECT tutor_id FROM teacher_subjects WHERE subject_category = ?)")
         args.append(subject_category)
     if level:
-        where_clauses.append("EXISTS (SELECT 1 FROM teacher_subjects bl WHERE bl.tutor_id = t.tutor_id AND bl.level_category = ?)")
+        where_clauses.append("t.tutor_id IN (SELECT tutor_id FROM teacher_subjects WHERE level_category = ?)")
         args.append(level)
     if exam:
-        where_clauses.append("EXISTS (SELECT 1 FROM teacher_subjects be WHERE be.tutor_id = t.tutor_id AND be.competitive_exam = ?)")
+        where_clauses.append("t.tutor_id IN (SELECT tutor_id FROM teacher_subjects WHERE competitive_exam = ?)")
         args.append(exam)
 
     canonical_subject = params.get("canonical_subject", params.get("subject", "")).strip()
     if canonical_subject:
-        where_clauses.append("EXISTS (SELECT 1 FROM teacher_subjects bcs WHERE bcs.tutor_id = t.tutor_id AND bcs.canonical_subject = ?)")
+        where_clauses.append("t.tutor_id IN (SELECT tutor_id FROM teacher_subjects WHERE canonical_subject = ?)")
         args.append(canonical_subject)
 
     exclude_dummy = params.get("exclude_dummy", "").strip().lower() in ("1", "true", "yes")
@@ -1264,7 +1264,7 @@ async def api_download_filtered_excel(request):
     if "description" in exclude_empty_cols or "bio" in exclude_empty_cols:
         where_clauses.append("(t.description IS NOT NULL AND TRIM(t.description) != '' AND LENGTH(TRIM(t.description)) > 20)")
     if "subjects" in exclude_empty_cols:
-        where_clauses.append("EXISTS (SELECT 1 FROM teacher_subjects bse WHERE bse.tutor_id = t.tutor_id AND bse.canonical_subject IS NOT NULL AND TRIM(bse.canonical_subject) != '')")
+        where_clauses.append("t.tutor_id IN (SELECT tutor_id FROM teacher_subjects WHERE canonical_subject IS NOT NULL AND TRIM(canonical_subject) != '')")
 
     # If no filters applied, return full master excel directly!
     if not where_clauses:
