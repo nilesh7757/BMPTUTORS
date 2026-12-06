@@ -45,6 +45,7 @@ from starlette.responses import JSONResponse, HTMLResponse, Response, FileRespon
 from starlette.routing import Route, Mount
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.staticfiles import StaticFiles
 
 try:
@@ -1094,11 +1095,14 @@ async def api_map_cities(request):
     conn.close()
     return JSONResponse({"state": state, "center": state_center, "cities": result})
 
+_GEOJSON_STATES_CACHE = {}
+
 async def api_geojson_states(request):
     active_only = request.query_params.get("active_only", "").strip() or request.query_params.get("is_active", "").strip()
     is_active = active_only in ("1", "true", "active")
-    data = get_enriched_states_geojson(active_only=is_active)
-    return JSONResponse(data)
+    if is_active not in _GEOJSON_STATES_CACHE:
+        _GEOJSON_STATES_CACHE[is_active] = get_enriched_states_geojson(active_only=is_active)
+    return JSONResponse(_GEOJSON_STATES_CACHE[is_active], headers={"Cache-Control": "public, max-age=300"})
 
 async def api_geojson_districts(request):
     state = request.query_params.get("state", "Karnataka").strip()
@@ -1832,7 +1836,35 @@ routes = [
     Mount("/static", StaticFiles(directory=os.path.join(APP_DIR, "static")), name="static"),
 ]
 
-app = Starlette(debug=os.getenv("DEBUG", "false").lower() == "true", routes=routes)
+from contextlib import asynccontextmanager
+
+@asynccontextmanager
+async def lifespan(app):
+    import asyncio
+    async def _run():
+        await asyncio.sleep(0.2)
+        try:
+            class _DummyReq:
+                query_params = {}
+            req = _DummyReq()
+            await api_stats(req)
+            await api_filters(req)
+            await api_charts(req)
+            if False not in _GEOJSON_STATES_CACHE:
+                _GEOJSON_STATES_CACHE[False] = get_enriched_states_geojson(active_only=False)
+            print("Background cache warmup complete.")
+        except Exception as e:
+            print("Warmup warning:", e)
+    task = asyncio.create_task(_run())
+    yield
+    task.cancel()
+
+app = Starlette(
+    debug=os.getenv("DEBUG", "false").lower() == "true",
+    routes=routes,
+    middleware=[Middleware(GZipMiddleware, minimum_size=1000)],
+    lifespan=lifespan,
+)
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", 8080))
