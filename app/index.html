@@ -1674,23 +1674,13 @@
               <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
                 <button type="button" id="bio-tab-parent-btn" onclick="switchBioSubTab('parent')"
                   class="px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-2xs font-bold transition-all flex items-center gap-1.5">
-                  <i class="fa-solid fa-user-tie text-indigo-600"></i>
-                  <span>Parent-Facing Bio</span>
-                </button>
-                <button type="button" id="bio-tab-student-btn" onclick="switchBioSubTab('student')"
-                  class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5">
-                  <i class="fa-solid fa-graduation-cap text-teal-600"></i>
-                  <span>Student-Facing Bio</span>
+                  <i class="fa-solid fa-wand-magic-sparkles text-indigo-600"></i>
+                  <span>Generated Bio</span>
                 </button>
                 <button type="button" id="bio-tab-headlines-btn" onclick="switchBioSubTab('headlines')"
                   class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5">
                   <i class="fa-solid fa-bolt text-amber-500"></i>
                   <span>Search Headlines</span>
-                </button>
-                <button type="button" id="bio-tab-audit-btn" onclick="switchBioSubTab('audit')"
-                  class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5">
-                  <i class="fa-solid fa-stethoscope text-emerald-600"></i>
-                  <span>Strength Auditor</span>
                 </button>
               </div>
 
@@ -1858,7 +1848,7 @@
           </div>
           <div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-700 font-mono">Faculty Mentorship</span>
-            <h4 class="font-extrabold text-slate-900 text-base mt-0.5">Dr. Parul Gupta</h4>
+            <h4 class="font-extrabold text-slate-900 text-base mt-0.5">Parul Gupta</h4>
             <p class="text-xs text-slate-600 mt-0.5">Faculty Mentor, DA-IICT, Gandhinagar</p>
           </div>
         </div>
@@ -5528,7 +5518,7 @@
     function switchBioSubTab(tab) {
       currentBioTab = tab;
       
-      const tabs = ['parent', 'student', 'headlines', 'audit'];
+      const tabs = ['parent', 'headlines'];
       const activeBtnClass = "px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-2xs font-bold transition-all flex items-center gap-1.5";
       const inactiveBtnClass = "px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5";
 
