@@ -2517,6 +2517,19 @@
       loadStats();
       loadFilterOptions();
       if (typeof initVennLab === 'function') initVennLab();
+      // Background prefetch for Analytics charts & India GeoJSON so tab switch is instant
+      setTimeout(() => {
+        if (!window._prefetchedChartsPromise) {
+          window._prefetchedChartsPromise = fetchWithRetry('/api/charts', {}, 30000, 2)
+            .then(r => r.json())
+            .catch(() => { window._prefetchedChartsPromise = null; return null; });
+        }
+        if (!window._prefetchedGeoPromise) {
+          window._prefetchedGeoPromise = fetchWithRetry('/api/geojson/states', {}, 30000, 2)
+            .then(r => r.json())
+            .catch(() => { window._prefetchedGeoPromise = null; return null; });
+        }
+      }, 1500);
     }
 
     if (document.readyState === 'loading') {
@@ -2620,7 +2633,7 @@
         }
         setTimeout(() => {
           if (typeof initOrUpdateMaps === 'function') initOrUpdateMaps();
-        }, 150);
+        }, 40);
         if (!vennInitialized) {
           if (typeof initVennLab === 'function') initVennLab();
           vennInitialized = true;
@@ -4056,8 +4069,14 @@
           const qs = q.toString();
           if (qs) url += '?' + qs;
         }
-        const res = await fetchWithRetry(url, {}, 30000, 2);
-        const data = await res.json();
+        let data = null;
+        if (url === '/api/charts' && window._prefetchedChartsPromise) {
+          data = await window._prefetchedChartsPromise;
+        }
+        if (!data) {
+          const res = await fetchWithRetry(url, {}, 30000, 2);
+          data = await res.json();
+        }
         window.currentChartsData = data;
 
         // Helper to destroy existing chart on canvas
@@ -5054,8 +5073,19 @@
     async function loadGeoJSONData() {
       try {
         const activeParam = (currentAnalyticsScope === 'active') ? '?active_only=1' : '';
-        const res = await fetchWithRetry('/api/geojson/states' + activeParam, {}, 30000, 2);
-        statesGeoDataCache = await res.json();
+        if (activeParam === '' && statesGeoDataCache) {
+          renderIndiaChoropleth(statesGeoDataCache);
+          return;
+        }
+        let geoData = null;
+        if (activeParam === '' && window._prefetchedGeoPromise) {
+          geoData = await window._prefetchedGeoPromise;
+        }
+        if (!geoData) {
+          const res = await fetchWithRetry('/api/geojson/states' + activeParam, {}, 30000, 2);
+          geoData = await res.json();
+        }
+        statesGeoDataCache = geoData;
 
         renderIndiaChoropleth(statesGeoDataCache);
 
